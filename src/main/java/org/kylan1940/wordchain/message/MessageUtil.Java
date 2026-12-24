@@ -1,8 +1,10 @@
 package org.kylan1940.wordchain.message;
 
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import net.md_5.bungee.api.ChatMessageType;
+import net.md_5.bungee.api.chat.TextComponent;
 import org.bukkit.ChatColor;
 import org.bukkit.command.CommandSender;
+import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.kylan1940.wordchain.WordChain;
 
@@ -27,13 +29,32 @@ public final class MessageUtil {
         }
     }
 
-    // Shows a single line above the hotbar (used for the turn timer)
+    // Shows a single line above the hotbar (used for the turn timer).
+    // Uses the Spigot chat API, so it works on Spigot, Paper and their forks.
     public static void actionBar(Player player, String path, String... placeholders) {
         String message = WordChain.getInstance().getConfig().getString(path);
         if (message == null || message.isEmpty()) {
             return;
         }
-        player.sendActionBar(LegacyComponentSerializer.legacySection().deserialize(color(replace(message, placeholders))));
+        player.spigot().sendMessage(ChatMessageType.ACTION_BAR,
+                TextComponent.fromLegacyText(color(replace(message, placeholders))));
+    }
+
+    // Shows a title + subtitle in the middle of the screen.
+    // path = for example "titles.winner" (reads path.title and path.subtitle from config.yml)
+    public static void title(Player player, String path, String... placeholders) {
+        FileConfiguration config = WordChain.getInstance().getConfig();
+        String title = config.getString(path + ".title", "");
+        String subtitle = config.getString(path + ".subtitle", "");
+        if (title.isEmpty() && subtitle.isEmpty()) {
+            return;
+        }
+        player.sendTitle(
+                color(replace(title, placeholders)),
+                color(replace(subtitle, placeholders)),
+                config.getInt("titles.fade-in", 10),
+                config.getInt("titles.stay", 70),
+                config.getInt("titles.fade-out", 20));
     }
 
     private static String replace(String message, String... placeholders) {
